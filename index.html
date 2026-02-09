@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serverless Sheets App</title>
+    <link rel="stylesheet" href="./src/styles/main.css">
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Google API Client -->
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+</head>
+
+<body>
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <div id="loading-text">Loading App...</div>
+    </div>
+    <div id="app">
+        <header>
+            <h1>Serverless Sync</h1>
+            <div id="status-indicator" class="status offline">Offline</div>
+        </header>
+
+        <main>
+            <!-- Config Section -->
+            <section id="config-section" class="card">
+                <h2>Configuration</h2>
+                <p class="description">Enter your Google Client ID to connect.</p>
+                <form id="config-form">
+                    <div class="input-group">
+                        <label for="client-id">Client ID</label>
+                        <input type="text" id="client-id" placeholder="123456...apps.googleusercontent.com" required>
+
+                        <details class="info-box">
+                            <summary>How to get a Client ID?</summary>
+                            <ol>
+                                <li><a href="https://console.cloud.google.com/projectcreate" target="_blank">Create a
+                                        new Project</a>.</li>
+                                <li>Enable APIs: <a
+                                        href="https://console.cloud.google.com/apis/library/drive.googleapis.com"
+                                        target="_blank">Google Drive API</a> and <a
+                                        href="https://console.cloud.google.com/apis/library/sheets.googleapis.com"
+                                        target="_blank">Google Sheets API</a>.</li>
+                                <li>Configure <a href="https://console.cloud.google.com/apis/credentials/consent"
+                                        target="_blank">OAuth Consent Screen</a> (select <strong>External</strong>).
+                                </li>
+                                <li>Add yourself as a <strong>Test User</strong> at <a
+                                        href="https://console.cloud.google.com/auth/audience" target="_blank">Audience /
+                                        Test Users</a>.</li>
+                                <li>Go to <a href="https://console.cloud.google.com/apis/credentials"
+                                        target="_blank">Credentials</a> &rarr; <strong>Create Credentials</strong>
+                                    &rarr; <strong>OAuth Client ID</strong>.</li>
+                                <li>Select <strong>Web application</strong>.</li>
+                                <li>Add
+                                    <span class="copy-wrapper">
+                                        <code class="dynamic-origin">http://localhost:8000</code>
+                                        <button class="copy-btn" aria-label="Copy to clipboard" data-copy="origin">
+                                            📋
+                                        </button>
+                                    </span>
+                                    to <strong>Authorized JavaScript origins</strong>.
+                                </li>
+                                <li>Copy the <strong>Client ID</strong> from Google and paste it below.</li>
+                            </ol>
+                        </details>
+
+                    </div>
+
+                    <div class="input-group">
+                        <label for="sheet-name">Sheet Name (Database)</label>
+                        <input type="text" id="sheet-name" placeholder="MyApp_DB_Sheet" value="MyApp_DB_Sheet" required>
+                        <p class="hint">The name of the Google Sheet to create or find.</p>
+                    </div>
+
+                    <button type="submit" class="btn primary">Save Configuration</button>
+                    <p class="hint">Your Client ID is stored locally in your browser.</p>
+                </form>
+            </section>
+
+            <!-- Auth Section -->
+            <section id="auth-section" class="card hidden">
+                <h2>Authentication</h2>
+                <p class="description">Sign in with Google to access your Sheet.</p>
+                <button id="auth-btn" class="btn primary">
+                    <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+                            fill-rule="evenodd" fill-opacity="1" fill="#4285f4" stroke="none"></path>
+                        <path
+                            d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.715H.957v2.332A8.997 8.997 0 0 0 9 18z"
+                            fill-rule="evenodd" fill-opacity="1" fill="#34a853" stroke="none"></path>
+                        <path
+                            d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+                            fill-rule="evenodd" fill-opacity="1" fill="#fbbc05" stroke="none"></path>
+                        <path
+                            d="M9 3.58c1.321 0 2.508.454 3.44 1.346l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
+                            fill-rule="evenodd" fill-opacity="1" fill="#ea4335" stroke="none"></path>
+                    </svg>
+                    Sign in with Google
+                </button>
+                <button id="reset-config-btn" class="btn secondary">Reset Client ID</button>
+            </section>
+
+            <!-- Main App Section -->
+            <section id="main-section" class="card hidden">
+                <div class="client-id-display">
+                    <span class="label">App ID:</span>
+                    <span class="copy-wrapper">
+                        <code id="display-client-id">...</code>
+                        <button id="copy-client-id-btn" class="copy-btn" aria-label="Copy to clipboard" data-copy="">
+                            📋
+                        </button>
+                    </span>
+                </div>
+                <div class="counter-display">
+                    <span class="label">Current Value</span>
+                    <div id="counter-value" class="value">--</div>
+                </div>
+                <div class="actions">
+                    <button id="increment-btn" class="btn primary">Increment +1</button>
+                    <button id="refresh-btn" class="btn secondary">Refresh</button>
+                </div>
+                <div id="log-console" class="log-console">
+                    <!-- Logs will appear here -->
+                </div>
+                <button id="signout-btn" class="btn text">Sign Out</button>
+            </section>
+        </main>
+    </div>
+    <script type="module" src="./src/app.js"></script>
+</body>
+
+</html>
